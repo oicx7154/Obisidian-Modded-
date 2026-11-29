@@ -1,8 +1,12 @@
-local HttpService = cloneref(game:GetService("HttpService"))
 
-local function ShowAnnouncement(Window, Library, Config)
+return function(Window, Library, Config)
     Config = Config or {}
+    local HttpService = game:GetService("HttpService")
 
+    if type(cloneref) == "function" then
+        HttpService = cloneref(HttpService)
+    end
+    
     local Url = Config.Url
     local SaveFile = Config.SaveFile or "UpdateAnnouncement.json"
     local DialogId = Config.DialogId or "RemoteAnnouncement"
@@ -160,5 +164,3 @@ local function ShowAnnouncement(Window, Library, Config)
 
     return true
 end
-
-return ShowAnnouncement
