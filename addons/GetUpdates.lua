@@ -1,4 +1,4 @@
-return function(Groupbox,Tab)
+return function(Tab)
     local JSON_URL = "https://raw.githubusercontent.com/luojunjun43-del/1/refs/heads/main/Update%20Announcement.json"
 
     local DefaultImage = "rbxassetid://71686922157317"
@@ -12,6 +12,7 @@ return function(Groupbox,Tab)
 
     local data
     local loadError
+    local Groupbox = {}
 
     local requestOk, raw = pcall(function()
         return game:HttpGet(JSON_URL)
