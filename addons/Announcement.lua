@@ -1,4 +1,3 @@
-
 return function(Window, Library, Config)
     Config = Config or {}
     local HttpService = game:GetService("HttpService")
