@@ -15956,23 +15956,7 @@ function Library:CreateWindow(WindowInfo)
                 })
             end
         end
-        if not HasSubTabs then
-            local function updateFullParagraphHeight()
-                local height = FullParagraphContainer.AbsoluteSize.Y
 
-                TabLeft.Position = UDim2.fromOffset(0, height)
-                TabLeft.Size = UDim2.new(0.5, -3, 1, -height)
-
-                TabRight.Position = UDim2.new(1, 0, 0, height)
-                TabRight.Size = UDim2.new(0.5, -3, 1, -height)
-            end
-
-            FullParagraphContainer:GetPropertyChangedSignal("AbsoluteSize"):Connect(
-                updateFullParagraphHeight
-            )
-
-            updateFullParagraphHeight()
-        end
         --// Tab Table \\--
         local Tab = {
             Name = Name,
@@ -16017,7 +16001,46 @@ function Library:CreateWindow(WindowInfo)
             ActiveSubTab = nil,
             PreviousSubTab = nil,
         }
+        if not HasSubTabs then
+            local function getUIScale()
+                local scale = 1
+                local object = TabContainer
 
+                while object do
+                    local uiScale = object:FindFirstChildOfClass("UIScale")
+                    if uiScale then
+                        scale *= uiScale.Scale
+                    end
+                    object = object.Parent
+                end
+
+                return scale > 0 and scale or 1
+            end
+
+            local function updateFullParagraphHeight()
+                if Tab.Destroyed then
+                    return
+                end
+
+                local scale = getUIScale()
+                local height = math.ceil(FullParagraphContainer.AbsoluteSize.Y / scale)
+
+                TabLeft.Position = UDim2.new(0, 0, 0, height)
+                TabLeft.Size = UDim2.new(0.5, -3, 1, -height)
+
+                TabRight.Position = UDim2.new(1, 0, 0, height)
+                TabRight.Size = UDim2.new(0.5, -3, 1, -height)
+            end
+
+            table.insert(
+                Tab.Connections,
+                FullParagraphContainer:GetPropertyChangedSignal("AbsoluteSize"):Connect(
+                    updateFullParagraphHeight
+                )
+            )
+
+            updateFullParagraphHeight()
+        end
         --// Warning Box \\--
         local WarningBoxHolder = New("Frame", {
             AutomaticSize = Enum.AutomaticSize.Y,
