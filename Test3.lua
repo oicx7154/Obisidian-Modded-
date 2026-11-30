@@ -15682,7 +15682,6 @@ function Library:CreateWindow(WindowInfo)
         local TabContainer
         local TabLeft
         local TabRight
-        local TabScroll
 
         local SubTabBar
         local SubTabHolder
@@ -15748,112 +15747,6 @@ function Library:CreateWindow(WindowInfo)
                 TextSize = 14,
                 TextTransparency = 0.5,
                 Parent = TabButton,
-            })
-            --// Tab Container \\--
-            TabContainer = New("Frame", {
-                BackgroundTransparency = 1,
-                Position = UDim2.fromScale(0, 0),
-                Size = UDim2.fromScale(1, 1),
-                Visible = false,
-                Parent = Container,
-            })
-
-            TabScroll = New("ScrollingFrame", {
-                AutomaticCanvasSize = Enum.AutomaticSize.Y,
-                BackgroundTransparency = 1,
-                BorderSizePixel = 0,
-                CanvasSize = UDim2.fromOffset(0, 0),
-                ScrollBarImageColor3 = "OutlineColor",
-                ScrollBarImageTransparency = 0.5,
-                ScrollBarThickness = 3,
-                ScrollingDirection = Enum.ScrollingDirection.Y,
-                Size = UDim2.fromScale(1, 1),
-                Parent = TabContainer,
-            })
-
-            TabContent = New("Frame", {
-                AutomaticSize = Enum.AutomaticSize.Y,
-                BackgroundTransparency = 1,
-                Size = UDim2.new(1, -4, 0, 0),
-                Parent = TabScroll,
-            })
-
-            New("UIListLayout", {
-                SortOrder = Enum.SortOrder.LayoutOrder,
-                Parent = TabContent,
-            })
-
-            FullParagraphContainer = New("Frame", {
-                AutomaticSize = Enum.AutomaticSize.Y,
-                BackgroundTransparency = 1,
-                Size = UDim2.fromScale(1, 0),
-                LayoutOrder = 1,
-                Parent = TabContent,
-            })
-
-            FullParagraphList = New("UIListLayout", {
-                SortOrder = Enum.SortOrder.LayoutOrder,
-                Padding = UDim.new(0, 2),
-                Parent = FullParagraphContainer,
-            })
-
-            New("UIPadding", {
-                PaddingLeft = UDim.new(0, 2),
-                PaddingRight = UDim.new(0, 2),
-                PaddingTop = UDim.new(0, 2),
-                PaddingBottom = UDim.new(0, 2),
-                Parent = FullParagraphContainer,
-            })
-
-            ColumnsHolder = New("Frame", {
-                BackgroundTransparency = 1,
-                Size = UDim2.new(1, 0, 0, 0),
-                LayoutOrder = 2,
-                Parent = TabContent,
-            })
-
-            TabLeft = New("Frame", {
-                AutomaticSize = Enum.AutomaticSize.Y,
-                BackgroundTransparency = 1,
-                Size = UDim2.new(0.5, -3, 0, 0),
-                Parent = ColumnsHolder,
-            })
-
-            TabLeftList = New("UIListLayout", {
-                SortOrder = Enum.SortOrder.LayoutOrder,
-                Padding = UDim.new(0, 2),
-                Parent = TabLeft,
-            })
-
-            New("UIPadding", {
-                PaddingBottom = UDim.new(0, 2),
-                PaddingLeft = UDim.new(0, 2),
-                PaddingRight = UDim.new(0, 2),
-                PaddingTop = UDim.new(0, 2),
-                Parent = TabLeft,
-            })
-
-            TabRight = New("Frame", {
-                AnchorPoint = Vector2.new(1, 0),
-                AutomaticSize = Enum.AutomaticSize.Y,
-                BackgroundTransparency = 1,
-                Position = UDim2.fromScale(1, 0),
-                Size = UDim2.new(0.5, -3, 0, 0),
-                Parent = ColumnsHolder,
-            })
-
-            TabRightList = New("UIListLayout", {
-                SortOrder = Enum.SortOrder.LayoutOrder,
-                Padding = UDim.new(0, 2),
-                Parent = TabRight,
-            })
-
-            New("UIPadding", {
-                PaddingBottom = UDim.new(0, 2),
-                PaddingLeft = UDim.new(0, 2),
-                PaddingRight = UDim.new(0, 2),
-                PaddingTop = UDim.new(0, 2),
-                Parent = TabRight,
             })
         else
             TabButton = New("TextButton", {
