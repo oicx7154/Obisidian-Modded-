@@ -15818,61 +15818,7 @@ function Library:CreateWindow(WindowInfo)
                 Padding = ButtonPadding,
                 Icon = TabIcon,
             })
-            --// Tab Container \\--
-            TabContainer = New("Frame", {
-                BackgroundTransparency = 1,
-                Position = UDim2.fromScale(0, 0),
-                Size = UDim2.fromScale(1, 1),
-                Visible = false,
-                Parent = Container,
-            })
 
-            TabScroll = New("ScrollingFrame", {
-                AutomaticCanvasSize = Enum.AutomaticSize.Y,
-                BackgroundTransparency = 1,
-                BorderSizePixel = 0,
-                CanvasSize = UDim2.fromOffset(0, 0),
-                ScrollBarImageColor3 = "OutlineColor",
-                ScrollBarImageTransparency = 0.5,
-                ScrollBarThickness = 3,
-                ScrollingDirection = Enum.ScrollingDirection.Y,
-                Size = UDim2.fromScale(1, 1),
-                Parent = TabContainer,
-            })
-
-            TabContent = New("Frame", {
-                AutomaticSize = Enum.AutomaticSize.Y,
-                BackgroundTransparency = 1,
-                Size = UDim2.new(1, -4, 0, 0),
-                Parent = TabScroll,
-            })
-
-            New("UIListLayout", {
-                SortOrder = Enum.SortOrder.LayoutOrder,
-                Parent = TabContent,
-            })
-
-            FullParagraphContainer = New("Frame", {
-                AutomaticSize = Enum.AutomaticSize.Y,
-                BackgroundTransparency = 1,
-                Size = UDim2.fromScale(1, 0),
-                LayoutOrder = 1,
-                Parent = TabContent,
-            })
-
-            FullParagraphList = New("UIListLayout", {
-                SortOrder = Enum.SortOrder.LayoutOrder,
-                Padding = UDim.new(0, 2),
-                Parent = FullParagraphContainer,
-            })
-
-            New("UIPadding", {
-                PaddingLeft = UDim.new(0, 2),
-                PaddingRight = UDim.new(0, 2),
-                PaddingTop = UDim.new(0, 2),
-                PaddingBottom = UDim.new(0, 2),
-                Parent = FullParagraphContainer,
-            })
 
         end
 
@@ -15884,7 +15830,26 @@ function Library:CreateWindow(WindowInfo)
             Visible = false,
             Parent = if ParentTab then ParentTab.SubTabHolder else Container,
         })
+        FullParagraphContainer = New("Frame", {
+            AutomaticSize = Enum.AutomaticSize.Y,
+            BackgroundTransparency = 1,
+            Size = UDim2.new(1, 0, 0, 0),
+            Parent = TabContainer,
+        })
 
+        FullParagraphList = New("UIListLayout", {
+            SortOrder = Enum.SortOrder.LayoutOrder,
+            Padding = UDim.new(0, 2),
+            Parent = FullParagraphContainer,
+        })
+
+        New("UIPadding", {
+            PaddingLeft = UDim.new(0, 2),
+            PaddingRight = UDim.new(0, 2),
+            PaddingTop = UDim.new(0, 2),
+            PaddingBottom = UDim.new(0, 2),
+            Parent = FullParagraphContainer,
+        })
         if HasSubTabs then
             SubTabBar = New("ScrollingFrame", {
                 AutomaticCanvasSize = Enum.AutomaticSize.X,
@@ -15991,7 +15956,23 @@ function Library:CreateWindow(WindowInfo)
                 })
             end
         end
+        if not HasSubTabs then
+            local function updateFullParagraphHeight()
+                local height = FullParagraphContainer.AbsoluteSize.Y
 
+                TabLeft.Position = UDim2.fromOffset(0, height)
+                TabLeft.Size = UDim2.new(0.5, -3, 1, -height)
+
+                TabRight.Position = UDim2.new(1, 0, 0, height)
+                TabRight.Size = UDim2.new(0.5, -3, 1, -height)
+            end
+
+            FullParagraphContainer:GetPropertyChangedSignal("AbsoluteSize"):Connect(
+                updateFullParagraphHeight
+            )
+
+            updateFullParagraphHeight()
+        end
         --// Tab Table \\--
         local Tab = {
             Name = Name,
