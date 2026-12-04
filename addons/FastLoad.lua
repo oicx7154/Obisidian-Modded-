@@ -77,9 +77,6 @@ end)
 if not imageOk then
 warn("[快速跳转] " .. name .. " 的图片创建失败：", imageError)
 end
-group:AddButton("快速跳转" .. index, {
-Text = "快速跳转",
-Func = function()
 local function DirectTeleport(placeId)
     while true do
         local ok = pcall(function()
@@ -92,7 +89,11 @@ local function DirectTeleport(placeId)
     end
 end
 
-DirectTeleport(TargetPlaceId)
+group:AddButton("快速跳转" .. index, {
+Text = "快速跳转",
+Func = function()
+
+DirectTeleport(placeId)
 end,
 })
 end
