@@ -69,7 +69,7 @@ return function(Tab)
         Title = "选择作者",
         Side = "Right",
         Mode = "Inline",
-        MaxVisibleItems = 4,
+        MaxVisibleItems = 5,
         ExpandColumns = 2,
         ListOnly = true,
         Expandable = true,
