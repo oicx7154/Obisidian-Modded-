@@ -407,14 +407,14 @@ function SaveManager:CheckSubFolder(CreateFolder: boolean)
 end
 
 function SaveManager:SetFolder(Folder: string)
-    assert(IsValidFolderPath(Folder), "Invalid path provided")
+    assert(IsValidFolderPath(Folder), "提供的路径无效")
 
     SaveManager.Folder = Folder
     SaveManager:BuildFolderTree()
 end
 
 function SaveManager:SetSubFolder(SubFolder: string)
-    assert(IsValidFolderPath(SubFolder), "Invalid path provided")
+    assert(IsValidFolderPath(SubFolder), "提供的路径无效")
 
     SaveManager.SubFolder = SubFolder
     SaveManager:BuildFolderTree()
@@ -430,7 +430,7 @@ function SaveManager:RefreshConfigList()
     pcall(makefolder, SettingsPath)
     local SuccessList, Files = pcall(listfiles, SettingsPath)
     if not (SuccessList and typeof(Files) == "table") then
-        SaveManager.Library:Notify(string.format("Failed to load config list: %s", tostring(Files)))
+        SaveManager.Library:Notify(string.format("加载配置列表失败：%s", tostring(Files)))
         return {}
     end
 
@@ -533,7 +533,7 @@ function SaveManager:SaveJSON(ConfigName)
 
     local SuccessEncode, EncodedData = pcall(HttpService.JSONEncode, HttpService, CurrentData)
     if not SuccessEncode then
-        return "", false, "Failed to encode data"
+        return "", false, "编码数据失败"
     end
 
     return EncodedData, true
@@ -541,16 +541,16 @@ end
 
 function SaveManager:Save(ConfigName: string): (boolean, string?)
     if IsStringEmpty(ConfigName) then
-        return false, "Invalid config name provided"
+        return false, "配置名称无效"
     end
 
     if string.lower(ConfigName) == "autoload" then
-        return false, "Invalid config name provided"
+        return false, "配置名称无效"
     end
 
     local ConfigPath = GetConfigPath(ConfigName)
     if ConfigPath == false then
-        return false, "Invalid config name provided"
+        return false, "配置名称无效"
     end
 
     SaveManager:CheckFolderTree()
@@ -562,7 +562,7 @@ function SaveManager:Save(ConfigName: string): (boolean, string?)
 
     local SuccessWrite, ErrorMessage = pcall(writefile, ConfigPath, EncodedData)
     if not SuccessWrite then
-        return false, "Failed to write config file: " .. tostring(ErrorMessage)
+        return false, "写入配置文件失败：" .. tostring(ErrorMessage)
     end
 
     return true
@@ -570,12 +570,12 @@ end
 
 function SaveManager:LoadJSON(Content: string)
     if IsStringEmpty(Content) then
-        return false, "No JSON provided"
+        return false, "未提供 JSON 数据"
     end
 
     local SuccessDecode, Decoded = pcall(HttpService.JSONDecode, HttpService, Content)
     if not SuccessDecode or typeof(Decoded) ~= "table" or typeof(Decoded.objects) ~= "table" then
-        return false, "Failed to decode config data"
+        return false, "解析配置数据失败"
     end
 
     local Library = SaveManager.Library
@@ -644,7 +644,7 @@ end
 
 function SaveManager:Load(ConfigName: string): (boolean, string?)
     if IsStringEmpty(ConfigName) then
-        return false, "未选择任何配置"
+        return false, "未选择配置"
     end
 
     local ConfigPath = GetConfigPath(ConfigName)
@@ -662,7 +662,7 @@ end
 
 function SaveManager:Delete(ConfigName: string): (boolean | string?)
     if IsStringEmpty(ConfigName) then
-        return false, "未选择任何配置"
+        return false, "未选择配置"
     end
 
     local ConfigPath = GetConfigPath(ConfigName)
@@ -672,7 +672,7 @@ function SaveManager:Delete(ConfigName: string): (boolean | string?)
 
     local SuccessDelete, ErrorMessage = pcall(delfile, ConfigPath)
     if not SuccessDelete then
-        return false, "删除Config失败: " .. tostring(ErrorMessage)
+        return false, "删除配置文件失败：" .. tostring(ErrorMessage)
     end
 
     if ConfigName == SaveManager.AutoloadConfig then
@@ -692,7 +692,7 @@ function SaveManager:GetAutoloadConfig(): (string, boolean, string?)
     end
 
     if not isfile(AutoloadPath) then
-        return "none", false, "自动加载配置未设置"
+        return "none", false, "尚未设置自动加载配置"
     end
 
     local SuccessRead, AutoloadConfigName = pcall(readfile, AutoloadPath)
@@ -702,7 +702,7 @@ function SaveManager:GetAutoloadConfig(): (string, boolean, string?)
 
     local ConfigExists = DoesConfigExist(AutoloadConfigName)
     if not ConfigExists then
-        return "none", false, "未找到配置文件"
+        return "none", false, "找不到配置文件"
     end
 
     SaveManager.AutoloadConfig = AutoloadConfigName
@@ -711,7 +711,7 @@ end
 
 function SaveManager:SaveAutoloadConfig(ConfigName: string): (boolean, string?)
     if IsStringEmpty(ConfigName) then
-        return false, "未选择任何配置"
+        return false, "未选择配置"
     end
 
     SaveManager:CheckFolderTree()
@@ -737,8 +737,8 @@ end
 function SaveManager:LoadAutoloadConfig()
     local ConfigName, Success, FetchErrorMessage = SaveManager:GetAutoloadConfig()
     if not Success or FetchErrorMessage then
-        if FetchErrorMessage ~= "自动加载配置未设置" then
-            SaveManager.Library:Notify(string.format("自动加载失败config: %s", FetchErrorMessage))
+        if FetchErrorMessage ~= "尚未设置自动加载配置" then
+            SaveManager.Library:Notify(string.format("加载自动配置失败：%s", FetchErrorMessage))
         end
 
         return
@@ -746,11 +746,11 @@ function SaveManager:LoadAutoloadConfig()
 
     local SuccessLoad, LoadErrorMessage = SaveManager:Load(ConfigName)
     if not SuccessLoad then
-        SaveManager.Library:Notify(string.format("自动加载失败config: %s", LoadErrorMessage))
+        SaveManager.Library:Notify(string.format("加载自动配置失败：%s", LoadErrorMessage))
         return
     end
 
-    SaveManager.Library:Notify(string.format("自动加载成功config %q", ConfigName))
+    SaveManager.Library:Notify(string.format("成功自动加载配置 %q", ConfigName))
 end
 
 function SaveManager:DeleteAutoLoadConfig(): (boolean, string?)
@@ -762,7 +762,7 @@ function SaveManager:DeleteAutoLoadConfig(): (boolean, string?)
     end
 
     if not isfile(AutoloadPath) then
-        return false, "自动加载配置未设置"
+        return false, "尚未设置自动加载配置"
     end
 
     local SuccessDelete, ErrorMessage = pcall(delfile, AutoloadPath)
@@ -796,7 +796,7 @@ local function ShowDialog(
 
         FooterButtons = {
             Cancel = {
-                Title = "Cancel",
+                Title = "取消",
                 Variant = "Ghost",
                 Order = 1,
                 Callback = function(Dialog)
@@ -818,10 +818,10 @@ local function ShowDialog(
 end
 
 function SaveManager:BuildConfigSection(Tab: any, IconName: string)
-    assert(SaveManager.Library, "Library is not set, call SaveManager:SetLibrary(Library) first.")
+    assert(SaveManager.Library, "尚未设置 Library, 请先调用 SaveManager:SetLibrary(Library)。")
     local ConfigurationBox = Tab:AddGroupbox({
         Side = "Right",
-        Name = "Config管理",
+        Name = "配置管理",
         IconName = IconName or "folder-cog",
     })
 
@@ -834,24 +834,24 @@ function SaveManager:BuildConfigSection(Tab: any, IconName: string)
     local function RefreshAutoloadConfigLabel()
         local AutoloadConfigName, _Success, _ErrorMessage = SaveManager:GetAutoloadConfig()
 
-        AutoloadConfigLabel:SetText(string.format("当前自动加载的Config: %s", AutoloadConfigName))
+        AutoloadConfigLabel:SetText(string.format("当前自动加载配置：%s", AutoloadConfigName))
         if ConfigList then RefreshList() end
     end
 
     --// Create
     ConfigurationBox:AddInput("SaveManager_ConfigName", {
-        Text = "Config名字"
+        Text = "配置名称"
     })
 
-    ConfigurationBox:AddButton("创建Config", function()
+    ConfigurationBox:AddButton("创建配置", function()
         local ConfigName = ConfigNameInput.Value
         if IsStringEmpty(ConfigName) then
-            SaveManager.Library:Notify("Config名字不能为空")
+            SaveManager.Library:Notify("配置名称不能为空。")
             return
         end
 
         if string.lower(ConfigName) == "autoload" then
-            SaveManager.Library:Notify("无效的Config名字")
+            SaveManager.Library:Notify("配置名称无效。")
             return
         end
         
@@ -861,18 +861,18 @@ function SaveManager:BuildConfigSection(Tab: any, IconName: string)
             end,
 
             "SaveManager_CreateConfig",
-            "Config已经存在",
-            string.format("名为 %q 的配置已存在。覆盖将用你当前的设置替换它.", ConfigName),
+            "配置已存在",
+            string.format("名为 %q 的配置已存在。覆盖后将替换为当前设置。", ConfigName),
 
             "覆盖",
             function()
                 local Success, ErrorMessage = SaveManager:Save(ConfigName)
                 if not Success then
-                    SaveManager.Library:Notify(string.format("创建Config失败 %q: %s", ConfigName, ErrorMessage))
+                    SaveManager.Library:Notify(string.format("创建配置 %q 失败：%s", ConfigName, ErrorMessage))
                     return
                 end
 
-                SaveManager.Library:Notify(string.format("成功创建Config %q", ConfigName))
+                SaveManager.Library:Notify(string.format("成功创建配置 %q", ConfigName))
                 RefreshList()
             end
         )
@@ -882,7 +882,7 @@ function SaveManager:BuildConfigSection(Tab: any, IconName: string)
 
     --// Manage
     ConfigurationBox:AddDropdown("SaveManager_ConfigList", {
-        Text = "Config列表",
+        Text = "配置列表",
 
         Values = SaveManager:RefreshConfigList(),
         AllowNull = true,
@@ -890,14 +890,14 @@ function SaveManager:BuildConfigSection(Tab: any, IconName: string)
 
         FormatDisplayValue = function(Value: any)
             if Value == SaveManager.AutoloadConfig then
-                return string.format("%s (autoload)", Value)
+                return string.format("%s(自动加载)", Value)
             end
 
             return Value
         end,
         FormatListValue = function(Value: any)
             if Value == SaveManager.AutoloadConfig then
-                return string.format("%s (autoload)", Value)
+                return string.format("%s(自动加载)", Value)
             end
 
             return Value
@@ -905,13 +905,13 @@ function SaveManager:BuildConfigSection(Tab: any, IconName: string)
     })
 
     ConfigurationBox:AddButton({
-        Text = "加载Config",
+        Text = "加载配置",
         DoubleClick = false,
 
         Func = function()
             local ConfigName = ConfigList.Value
             if IsStringEmpty(ConfigName) then
-                SaveManager.Library:Notify("请先选择一个Config")
+                SaveManager.Library:Notify("请先选择一个配置。")
                 return
             end
 
@@ -921,31 +921,31 @@ function SaveManager:BuildConfigSection(Tab: any, IconName: string)
                 end,
 
                 "SaveManager_LoadConfig",
-                "加载Config",
-                string.format("你确定要加载 %q 吗？你的当前设置将被覆盖。", ConfigName),
+                "加载配置",
+                string.format("确定要加载配置 %q 吗?当前设置将被覆盖。", ConfigName),
 
                 "加载",
                 function()
                     local Success, ErrorMessage = SaveManager:Load(ConfigName)
                     if not Success then
-                        SaveManager.Library:Notify(string.format("Failed to load config %q: %s", ConfigName, ErrorMessage))
+                        SaveManager.Library:Notify(string.format("加载配置 %q 失败：%s", ConfigName, ErrorMessage))
                         return
                     end
 
-                    SaveManager.Library:Notify(string.format("Successfully loaded config %q", ConfigName))
+                    SaveManager.Library:Notify(string.format("成功加载配置 %q", ConfigName))
                 end
             )
         end
     })
     
     ConfigurationBox:AddButton({
-        Text = "覆盖Config",
+        Text = "覆盖配置",
         DoubleClick = false,
 
         Func = function()
             local ConfigName = ConfigList.Value
             if IsStringEmpty(ConfigName) then
-                SaveManager.Library:Notify("请先选择一个Config")
+                SaveManager.Library:Notify("请先选择一个配置。")
                 return
             end
 
@@ -955,31 +955,31 @@ function SaveManager:BuildConfigSection(Tab: any, IconName: string)
                 end,
 
                 "SaveManager_OverwriteConfig",
-                "覆盖Config",
-                string.format("你确定要使用当前设置覆盖 %q 吗？此操作无法撤销。", ConfigName),
+                "覆盖配置",
+                string.format("确定使用当前设置覆盖配置 %q 吗?此操作无法撤销。", ConfigName),
 
                 "覆盖",
                 function()
                     local Success, ErrorMessage = SaveManager:Save(ConfigName)
                     if not Success then
-                        SaveManager.Library:Notify(string.format("Failed to overwrite config %q: %s", ConfigName, ErrorMessage))
+                        SaveManager.Library:Notify(string.format("覆盖配置 %q 失败：%s", ConfigName, ErrorMessage))
                         return
                     end
 
-                    SaveManager.Library:Notify(string.format("Successfully overwrote config %q", ConfigName))
+                    SaveManager.Library:Notify(string.format("成功覆盖配置 %q", ConfigName))
                 end
             )
         end
     })
 
     ConfigurationBox:AddButton({
-        Text = "删除Json",
+        Text = "删除配置",
         DoubleClick = false,
 
         Func = function()
             local ConfigName = ConfigList.Value
             if IsStringEmpty(ConfigName) then
-                SaveManager.Library:Notify("请先选择一个Config")
+                SaveManager.Library:Notify("请先选择一个配置。")
                 return
             end
 
@@ -989,18 +989,18 @@ function SaveManager:BuildConfigSection(Tab: any, IconName: string)
                 end,
 
                 "SaveManager_DeleteConfig",
-                "删除Config",
-                string.format("你确定要删除 %q 吗？此操作无法撤销。", ConfigName),
-
+                "删除配置",
+                string.format("确定要删除配置 %q 吗?此操作无法撤销。", ConfigName),
+                
                 "删除",
                 function()
                     local Success, ErrorMessage = SaveManager:Delete(ConfigName)
                     if not Success then
-                        SaveManager.Library:Notify(string.format("删除Config失败 %q: %s", ConfigName, ErrorMessage))
+                        SaveManager.Library:Notify(string.format("删除配置 %q 失败：%s", ConfigName, ErrorMessage))
                         return
                     end
 
-                    SaveManager.Library:Notify(string.format("成功删除Config %q", ConfigName))
+                    SaveManager.Library:Notify(string.format("成功删除配置 %q", ConfigName))
                     RefreshAutoloadConfigLabel()
                 end
             )
@@ -1011,29 +1011,29 @@ function SaveManager:BuildConfigSection(Tab: any, IconName: string)
 
     --// Autoload Config
     ConfigurationBox:AddButton({
-        Text = "设置为自动加载",
+        Text = "设为自动加载",
         DoubleClick = false,
 
         Func = function()
             local ConfigName = ConfigList.Value
             if IsStringEmpty(ConfigName) then
-                SaveManager.Library:Notify("请先选择一个config.")
+                SaveManager.Library:Notify("请先选择一个配置。")
                 return
             end
 
             local Success, ErrorMessage = SaveManager:SaveAutoloadConfig(ConfigName)
             if not Success then
-                SaveManager.Library:Notify(string.format("失败设置自动加载config %q: %s", ConfigName, ErrorMessage))
+                SaveManager.Library:Notify(string.format("将配置 %q 设为自动加载失败：%s", ConfigName, ErrorMessage))
                 return
             end
 
-            SaveManager.Library:Notify(string.format("成功设置自动加载config to %q", ConfigName))
+            SaveManager.Library:Notify(string.format("已将 %q 设为自动加载配置", ConfigName))
             RefreshAutoloadConfigLabel()
         end
     })
 
     ConfigurationBox:AddButton({
-        Text = "重置自动加载",
+        Text = "取消自动加载",
         DoubleClick = false,
 
         Func = function()
@@ -1043,37 +1043,37 @@ function SaveManager:BuildConfigSection(Tab: any, IconName: string)
                 end,
 
                 "SaveManager_ResetAutoload",
-                "重置自动加载配置",
-                "你确定要清除自动加载配置吗？下次启动时将不会自动加载任何配置。",
-
-                "重置",
+                "取消自动加载配置",
+                "确定要取消自动加载配置吗?下次启动时将不会自动加载任何配置。",
+                
+                "取消自动加载",
                 function()
                     local Success, ErrorMessage = SaveManager:DeleteAutoLoadConfig()
                     if not Success then
-                        SaveManager.Library:Notify(string.format("失败重置自动加载config: %s", ErrorMessage))
+                        SaveManager.Library:Notify(string.format("取消自动加载失败：%s", ErrorMessage))
                         return
                     end
 
-                    SaveManager.Library:Notify("成功重置自动加载config.")
+                    SaveManager.Library:Notify("已取消自动加载配置。")
                     RefreshAutoloadConfigLabel()
                 end
             )
         end
     })
 
-    AutoloadConfigLabel = ConfigurationBox:AddLabel("当前自动加载的Config: ...", true);
+    AutoloadConfigLabel = ConfigurationBox:AddLabel("当前自动加载配置：...", true);
 
     ConfigurationBox:AddDivider()
 
     --// Import & Export
     ConfigurationBox:AddInput("SaveManager_JSON", {
-        Text = "Config JSON"
+        Text = "配置 JSON"
     })
 
-    ConfigurationBox:AddButton("导入Config JSON", function()
+    ConfigurationBox:AddButton("导入配置", function()
         local ConfigJSON = ConfigJSONInput.Value
         if IsStringEmpty(ConfigJSON) then
-            SaveManager.Library:Notify("配置 JSON 不能为空")
+            SaveManager.Library:Notify("配置 JSON 不能为空。")
             return
         end
 
@@ -1083,23 +1083,23 @@ function SaveManager:BuildConfigSection(Tab: any, IconName: string)
             end,
 
             "SaveManager_ImportConfig",
-            "导入Config JSON",
-            "你确定要导入这个配置吗？你现在的设置会被覆盖哦。",
+            "导入配置",
+            "确定要导入此配置吗?当前设置将被覆盖。",
 
-            "Import",
+            "导入",
             function()
                 local Success, ErrorMessage = SaveManager:LoadJSON(ConfigJSON)
                 if not Success then
-                    SaveManager.Library:Notify(string.format("导入config失败: %s", ErrorMessage))
+                    SaveManager.Library:Notify(string.format("导入配置失败：%s", ErrorMessage))
                     return
                 end
 
-                SaveManager.Library:Notify("成功导入config")
+                SaveManager.Library:Notify("配置导入成功。")
             end
         )
     end)
 
-    ConfigurationBox:AddButton("导出当前Config", function()
+    ConfigurationBox:AddButton("导出当前配置", function()
         local EncodedData, Success, ErrorMessage = SaveManager:SaveJSON()
         if not Success  then
             SaveManager.Library:Notify(ErrorMessage)
@@ -1109,7 +1109,7 @@ function SaveManager:BuildConfigSection(Tab: any, IconName: string)
         ConfigJSONInput:SetValue(EncodedData)
         if setclipboard then
             setclipboard(EncodedData)
-            SaveManager.Library:Notify("复制你的Config Json到剪贴板")
+            SaveManager.Library:Notify("配置已复制到剪贴板。")
         end
     end)
 
