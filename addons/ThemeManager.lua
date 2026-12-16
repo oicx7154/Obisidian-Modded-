@@ -1024,7 +1024,50 @@ function ThemeManager:CreateThemeManager(Themesbox: any)
             end
         )
     end)
+    Themesbox:AddButton("随机生成主题", function()
+        local Library = ThemeManager.Library
 
+        local Hue = math.random()
+
+        local NewBackgroundColor = Color3.fromHSV(
+            Hue,
+            0.15 + math.random() * 0.25,
+            0.06 + math.random() * 0.08
+        )
+
+        local NewMainColor = Color3.fromHSV(
+            Hue,
+            0.12 + math.random() * 0.25,
+            0.12 + math.random() * 0.10
+        )
+
+        local NewAccentColor = Color3.fromHSV(
+            math.random(),
+            0.55 + math.random() * 0.35,
+            0.75 + math.random() * 0.25
+        )
+
+        local NewOutlineColor = Color3.fromHSV(
+            Hue,
+            0.10 + math.random() * 0.20,
+            0.22 + math.random() * 0.12
+        )
+
+        local NewFontColor = Color3.fromRGB(
+            math.random(225, 255),
+            math.random(225, 255),
+            math.random(225, 255)
+        )
+
+        BackgroundColor:SetValue(NewBackgroundColor)
+        MainColor:SetValue(NewMainColor)
+        AccentColor:SetValue(NewAccentColor)
+        OutlineColor:SetValue(NewOutlineColor)
+        FontColor:SetValue(NewFontColor)
+
+        ThemeManager:ThemeUpdate()
+        Library:Notify("已随机生成主题.")
+    end)
     Themesbox:AddButton("刷新列表", RefreshList)
 
     Themesbox:AddButton("设为默认", function()
