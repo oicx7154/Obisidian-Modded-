@@ -861,7 +861,12 @@ function ThemeManager:CreateThemeManager(Themesbox: any)
 
     Themesbox:AddButton("设为默认", function()
         local ThemeName = ThemeList.Value
-        ThemeManager:SaveDefault(ThemeName)
+        local Success, ErrorMessage = ThemeManager:SaveDefault(ThemeName)
+
+        if not Success then
+            ThemeManager.Library:Notify(string.format("设置默认主题失败：%s", tostring(ErrorMessage)))
+            return
+        end
 
         ThemeManager.Library:Notify(string.format("已将 %q 设为默认主题", ThemeName))
         RefreshDefaultThemeLabel()
@@ -964,18 +969,23 @@ function ThemeManager:CreateThemeManager(Themesbox: any)
     Themesbox:AddButton("加载主题", function()
         local Name = CustomThemeList.Value
         if IsStringEmpty(Name) then
-            ThemeManager.Library:Notify("请先选择一个主题。")
+            ThemeManager.Library:Notify("请先选择一个主题.")
             return
         end
 
-        ThemeManager:ApplyTheme(Name)
+        local Success, ErrorMessage = ThemeManager:ApplyTheme(Name)
+        if not Success then
+            ThemeManager.Library:Notify(string.format("加载主题失败: %s", tostring(ErrorMessage)))
+            return
+        end
+
         ThemeManager.Library:Notify(string.format("成功加载主题 %q", Name))
     end)
 
     Themesbox:AddButton("覆盖主题", function()
         local Name = CustomThemeList.Value
         if IsStringEmpty(Name) then
-            ThemeManager.Library:Notify("请先选择一个主题。")
+            ThemeManager.Library:Notify("请先选择一个主题.")
             return
         end
 
@@ -1073,11 +1083,16 @@ function ThemeManager:CreateThemeManager(Themesbox: any)
     Themesbox:AddButton("设为默认", function()
         local Name = CustomThemeList.Value
         if IsStringEmpty(Name) then
-            ThemeManager.Library:Notify("请先选择一个主题。")
+            ThemeManager.Library:Notify("请先选择一个主题.")
             return
         end
 
-        ThemeManager:SaveDefault(Name)
+        local Success, ErrorMessage = ThemeManager:SaveDefault(Name)
+        if not Success then
+            ThemeManager.Library:Notify(string.format("设置默认主题失败: %s", tostring(ErrorMessage)))
+            return
+        end
+
         ThemeManager.Library:Notify(string.format("已将 %q 设为默认主题", Name))
         RefreshDefaultThemeLabel()
     end)
