@@ -1,42 +1,4 @@
-# Obsidian（Modded）API 速查
-
-> 本仓库是把上游单文件脚本拆成模块后的可维护版本，构建产物仍是**单文件** `dist/Obsidian.lua`，用法与上游完全一致。
-
-## 目录结构
-
-```
-obsidian-build/
-├─ src/                 # 拆好的源码模块（按文件名顺序拼接）
-│  ├─ 01_prelude.lua         服务与全局工具
-│  ├─ 02_image_manager.lua   内置资源（离线版，base64 内嵌）
-│  ├─ 03_library_state.lua   Library 配置/状态表
-│  ├─ 06_scheme.lua          配色 + 主题预设
-│  ├─ 11_registry.lua        控件注册表 / DPI / 信号
-│  ├─ 13_ui_root.lua         ScreenGui / Overlay / 光标
-│  ├─ 21_popout.lua          悬浮弹出框
-│  ├─ 26_highlighter.lua     本地 Luau 高亮（替换远端 loadstring）
-│  ├─ 27_codeblock.lua       代码块
-│  ├─ 28_elements_a.lua      颜色选择器等控件
-│  ├─ 29_elements_b.lua      Toggle/Input/Slider/Dropdown 等控件
-│  ├─ 30_notify.lua          通知
-│  ├─ 31_window.lua          窗口 / 页签 / 分组
-│  ├─ 32_loading.lua         加载界面
-│  ├─ 33_i18n.lua            多语言
-│  └─ 35_unload.lua          卸载与清理
-├─ dist/Obsidian.lua    # 构建产物（给执行器加载这一个文件即可）
-├─ docs/API.md          # 本文档
-├─ build.ps1            # 构建脚本（拼接 + luau-compile 语法校验）
-└─ source/original.lua  # 上游原始单文件，仅作对照
-```
-
-构建：
-
-```powershell
-pwsh -File build.ps1
-```
-
-> 模块之间共享同一个 Lua 作用域（构建时直接拼接），所以 `local` 变量跨模块可见，不要在两个模块里重复声明同名 `local`。
-
+# Obsidian（Modded）API
 ## 快速开始
 
 ```lua
