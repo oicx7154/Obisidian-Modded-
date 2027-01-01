@@ -18274,6 +18274,9 @@ function Library:CreateWindow(WindowInfo)
             local GroupboxCollapseArrow
             local GroupboxLine
 
+            --// 列数要在 do 块外可见（Groupbox 表和流式布局都要用）
+            local Columns = math.max(1, math.floor(tonumber(Info.Columns) or 1))
+
             do
                 GroupboxHolder = New("Frame", {
                     BackgroundColor3 = "BackgroundColor",
@@ -18394,8 +18397,6 @@ function Library:CreateWindow(WindowInfo)
 
                 --// Columns > 1：手动流式布局，元素先往右排、排满一行自动换行往下，支持 Span 跨列
                 --// Columns = 1：保持原来的单列纵向堆叠
-                local Columns = math.max(1, math.floor(tonumber(Info.Columns) or 1))
-
                 if Columns <= 1 then
                     GroupboxList = New("UIListLayout", {
                         Padding = UDim.new(0, 8),
