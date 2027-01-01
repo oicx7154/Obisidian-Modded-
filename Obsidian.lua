@@ -18428,6 +18428,7 @@ function Library:CreateWindow(WindowInfo)
                 Columns = Columns,
                 Spans = {},
                 Layout = GroupboxList,
+                FullWidth = IsFullWidth,
 
                 BoxHolder = BoxHolder,
                 Holder = GroupboxHolder,
@@ -18437,6 +18438,20 @@ function Library:CreateWindow(WindowInfo)
                 DependencyBoxes = {},
                 Elements = {}
             }
+
+            --// 窗口尺寸变化时，全宽分组的高度上限要跟着重算
+            if IsFullWidth then
+                table.insert(Groupbox.Connections, TabContainer:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+                    QueueResize(Groupbox)
+                end))
+            end
+
+            --// 分组自身宽度变化（窗口缩放、切页、弹出）时重新排版，保证卡片 / 全宽尺寸自适应
+            if Columns > 1 or IsFullWidth then
+                table.insert(Groupbox.Connections, GroupboxContainer:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+                    QueueResize(Groupbox)
+                end))
+            end
 
             if Groupbox.Columns > 1 then
                 --// 流式布局：按元素自身高度，从左往右填，一行填满自动换行往下
@@ -18524,6 +18539,12 @@ function Library:CreateWindow(WindowInfo)
                     ContainerSize = math.min(ContainerSize, GetPopOutBodyMaxHeight(Groupbox, TopSize + 1))
                 elseif typeof(Groupbox.MaxHeight) == "number" then
                     ContainerSize = math.min(ContainerSize, math.max(Groupbox.MaxHeight - TopSize - 1, 0))
+                elseif Groupbox.FullWidth then
+                    --// 全宽分组不在可滚动的列里，内容超高时交给它自己的 ScrollingFrame 滚动
+                    local Available = (TabContainer.AbsoluteSize.Y / Library.DPIScale) - TopSize - 12
+                    if Available > 60 then
+                        ContainerSize = math.min(ContainerSize, Available)
+                    end
                 end
 
                 local NeedsScroll = ContentSize > ContainerSize + 1
