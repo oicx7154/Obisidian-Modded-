@@ -42,15 +42,22 @@ local CustomImageManagerAssets = {
     TransparencyTexture = {
         RobloxId = 139785960036434,
         Path = "Obsidian/assets/TransparencyTexture.png",
+        -- 内嵌数据：默认不落盘，需要本地文件时可由 base64 还原，全程不联网
         Base64 = [==[
 iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAAAAADmVT4XAAAAaklEQVR42u3ZsQkAIBADwFfcW5zcHyKFCJc+cJAy41aWE/ZnPQ4AAAAAAAAAAAAAAAAA
+
 AAAAAAAAAAAAAAAAAAAAAADASv//bQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIDfAQ2H7wOCC9BzUQAAAABJRU5ErkJggg==
         ]==],
+
         Id = nil,
     },
+
+
+
     SaturationMap = {
         RobloxId = 4155801252,
         Path = "Obsidian/assets/SaturationMap.png",
+        -- 内嵌数据：默认不落盘，需要本地文件时可由 base64 还原，全程不联网
         Base64 = [==[
 iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAQAAAD2e2DtAAAABGdBTUEAALGPC/xhBQAAAAJiS0dEAP+Hj8y/AAB/CElEQVR42u39266tXbIlBrXoY2Zm
 
@@ -947,9 +954,12 @@ ACIZUwIQyZgSgEjGlABEMqYEIJIxJQCRjP0/H+1HWhWMLWQAAAAASUVORK5CYII=
         Id = nil,
     },
 
+
+
     CheckIcon = {
         RobloxId = 97682394690683,
         Path = "Obsidian/assets/CheckIcon.png",
+        -- 内嵌数据：默认不落盘，需要本地文件时可由 base64 还原，全程不联网
         Base64 = [==[
 iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAAQAElEQVR4AeydCbAlVXnHH8aFFIggGjEKggFFkW1k0agFOFBQoOLCIgrFIKAJURbBChiX
 
@@ -18624,6 +18634,71 @@ function Library:CreateWindow(WindowInfo)
                 QueueResize(Groupbox)
 
                 return Element
+            end
+
+            --// 流式布局里的一个格子（卡片）：内部元素纵向排列，用来把「图标 + 按钮」这类组合当成一个整体参与左右排序
+            function Groupbox:AddCard(Info)
+                if Groupbox.Destroyed then return nil end
+
+                Info = Info or {}
+
+                local Card = New("Frame", {
+                    AutomaticSize = Enum.AutomaticSize.Y,
+                    BackgroundTransparency = 1,
+                    Size = UDim2.fromOffset(0, 0),
+                    Visible = Info.Visible ~= false,
+                    Parent = GroupboxContainer,
+                })
+
+                New("UIListLayout", {
+                    SortOrder = Enum.SortOrder.LayoutOrder,
+                    Padding = UDim.new(0, 6),
+                    Parent = Card,
+                })
+
+                local CardObject: any = {
+                    Type = "Card",
+                    Destroyed = false,
+
+                    Container = Card,
+                    Holder = Card,
+                    Elements = {},
+                    DependencyBoxes = {},
+
+                    Parent = Groupbox,
+                    Tab = Tab,
+
+                    Resize = function()
+                        QueueResize(Groupbox)
+                    end,
+                }
+
+                setmetatable(CardObject, BaseGroupbox)
+
+                if Info.Span then
+                    Groupbox.Spans[Card] = math.clamp(math.floor(tonumber(Info.Span) or 1), 1, math.max(1, Groupbox.Columns))
+                end
+
+                function CardObject:SetVisible(Visible: boolean)
+                    Card.Visible = Visible
+                    QueueResize(Groupbox)
+                end
+
+                function CardObject:Destroy()
+                    CardObject.Destroyed = true
+
+                    for _, Element in CardObject.Elements do
+                        if Element.Destroy then
+                            Element:Destroy()
+                        end
+                    end
+                    table.clear(CardObject.Elements)
+
+                    Card:Destroy()
+                end
+
+                QueueResize(Groupbox)
+                return CardObject
             end
 
             Library:MakeBoxPopOut(Groupbox, {
