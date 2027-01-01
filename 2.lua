@@ -1655,6 +1655,8 @@ local Templates = {
         Collapsed = false,
         DisableCollapsing = false,
         MaxHeight = nil,
+        Columns = 1,          -- 1 = 单列纵向堆叠；>1 = 多列，排满一行自动换行
+        CellHeight = 30,      -- Columns > 1 时每个单元格的高度
         PopOut = true,
         MaxPopOutHeight = nil,
         PopOutWidth = nil,
@@ -18391,10 +18393,25 @@ function Library:CreateWindow(WindowInfo)
                     Parent = GroupboxHolder,
                 })
 
-                GroupboxList = New("UIListLayout", {
-                    Padding = UDim.new(0, 8),
-                    Parent = GroupboxContainer,
-                })
+                --// Columns > 1 时用 UIGridLayout：元素先往右排，排满一行自动换行往下（左右 + 上下）
+                --// Columns = 1 时保持原来的单列纵向堆叠
+                local Columns = math.max(1, math.floor(tonumber(Info.Columns) or 1))
+                local CellHeight = tonumber(Info.CellHeight) or 30
+
+                if Columns > 1 then
+                    GroupboxList = New("UIGridLayout", {
+                        CellPadding = UDim.new(0, 8),
+                        CellSize = UDim2.new(1 / Columns, -(8 * (Columns - 1)) / Columns, 0, CellHeight),
+                        FillDirectionMaxCells = Columns,
+                        SortOrder = Enum.SortOrder.LayoutOrder,
+                        Parent = GroupboxContainer,
+                    })
+                else
+                    GroupboxList = New("UIListLayout", {
+                        Padding = UDim.new(0, 8),
+                        Parent = GroupboxContainer,
+                    })
+                end
                 New("UIPadding", {
                     PaddingBottom = UDim.new(0, 7),
                     PaddingLeft = UDim.new(0, 7),
@@ -18416,6 +18433,10 @@ function Library:CreateWindow(WindowInfo)
                 Visible = true,
                 Collapsed = false,
                 MaxHeight = Info.MaxHeight,
+
+                Columns = math.max(1, math.floor(tonumber(Info.Columns) or 1)),
+                CellHeight = tonumber(Info.CellHeight) or 30,
+                Layout = GroupboxList,
 
                 BoxHolder = BoxHolder,
                 Holder = GroupboxHolder,
