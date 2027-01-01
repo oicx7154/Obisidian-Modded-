@@ -17751,6 +17751,13 @@ function Library:CreateWindow(WindowInfo)
             end
 
             local Offset = WarningBoxHolder.Visible and WarningBox.Size.Y.Offset + 8 or 0
+
+            --// 顶部全宽区域（Side = "Full" 的分组框/段落）也要把左右两列往下推，否则两列会盖住它 \\--
+            if FullParagraphContainer then
+                local UIScale = Library.DPIScale > 0 and Library.DPIScale or 1
+                Offset += math.ceil(FullParagraphContainer.AbsoluteSize.Y / UIScale)
+            end
+
             local Width = TabContainer.AbsoluteSize.X / Library.DPIScale
             local LeftWidth = math.floor(Width / 2 - 3)
 
@@ -18215,20 +18222,34 @@ function Library:CreateWindow(WindowInfo)
 
             Info = Library:Validate(Info, Templates.Groupbox)
 
+            --// Side = "Full" 时分组框横跨左右两列，放进顶部的全宽容器里（与 Side = "Full" 的段落共用） \\--
+            local IsFullWidth = false
+
             if typeof(Info.Side) == "string" then
                 local lowerSide = string.lower(Info.Side)
-                if not SideIndex[lowerSide] then
+                if lowerSide == "full" or lowerSide == "both" then
+                    IsFullWidth = true
+                elseif not SideIndex[lowerSide] then
                     error(string.format("Invalid side: %s", Info.Side))
+                else
+                    Info.Side = SideIndex[lowerSide]
                 end
+            end
 
-                Info.Side = SideIndex[lowerSide]
+            local SideContainer = TabLeft
+            if IsFullWidth then
+                assert(Tab.FullParagraphContainer, "Side = 'Full' requires Tab.FullParagraphContainer")
+                SideContainer = Tab.FullParagraphContainer
+            elseif Info.Side == 2 then
+                SideContainer = TabRight
             end
 
             local BoxHolder = New("Frame", {
                 AutomaticSize = Enum.AutomaticSize.Y,
                 BackgroundTransparency = 1,
                 Size = UDim2.fromScale(1, 0),
-                Parent = (Info.Side == 1) and TabLeft or TabRight,
+                LayoutOrder = if IsFullWidth then (Info.LayoutOrder or 0) else nil,
+                Parent = SideContainer,
             })
             local BoxHolderList = New("UIListLayout", {
                 Padding = UDim.new(0, 6),
@@ -20059,6 +20080,11 @@ function Library:CreateWindow(WindowInfo)
         --// Deprecated - Use Tab:AddGroupbox instead.
         function Tab:AddRightGroupbox(Name, IconName, Visible, Collapsed, DisableCollapsing)
             return Tab:AddGroupbox({ Side = 2, Name = Name, IconName = IconName, Visible = Visible, Collapsed = Collapsed, DisableCollapsing = DisableCollapsing })
+        end
+
+        --// 左右两列都占满的分组框，内部元素纵向自动堆叠
+        function Tab:AddFullGroupbox(Name, IconName, Visible, Collapsed, DisableCollapsing)
+            return Tab:AddGroupbox({ Side = "Full", Name = Name, IconName = IconName, Visible = Visible, Collapsed = Collapsed, DisableCollapsing = DisableCollapsing })
         end
         local function ResizeSidebarList(Animate: boolean?)
             if not SidebarList then
