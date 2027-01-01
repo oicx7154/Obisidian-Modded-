@@ -18458,7 +18458,9 @@ function Library:CreateWindow(WindowInfo)
                         local Height = Child.Size.Y.Offset
 
                         --// 自动高度元素（Label 等）用当前实际高度
-                        if Child.AutomaticSize.Y ~= Enum.AutomaticSize.None or Height <= 0 then
+                        local AutoSize = Child.AutomaticSize
+                        local AutoHeight = AutoSize == Enum.AutomaticSize.Y or AutoSize == Enum.AutomaticSize.XY
+                        if AutoHeight or Height <= 0 then
                             Height = Child.AbsoluteSize.Y / Library.DPIScale
                         end
                         Height = math.max(Height, 8)
