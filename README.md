@@ -126,6 +126,7 @@ Library.ImageManager.AddAsset("MyIcon", 123456789, "https://.../my.png", false, 
 | --- | --- |
 | `AddLeftGroupbox(Name, Icon, Visible, Collapsed, DisableCollapsing)` | 左栏分组，返回 `Groupbox` |
 | `AddRightGroupbox(...)` | 右栏分组 |
+| `AddFullGroupbox(...)` | 全宽分组：横跨左右两列，固定在内容区顶部，内部元素纵向自动堆叠（等价 `AddGroupbox({ Side = "Full" })`，也接受 `"Both"`） |
 | `AddLeftTabbox(Name)` / `AddRightTabbox(Name)` | 次级页签容器 |
 | `AddParagraph(Info)` | 段落文本 |
 | `AddCodeBlock(Info)` | 代码块（`{ Title=..., Code=..., SyntaxHighlight=true }`） |
@@ -159,7 +160,27 @@ Library.ImageManager.AddAsset("MyIcon", 123456789, "https://.../my.png", false, 
 
 ### Groupbox
 
-`SetCollapsed(b)` `ToggleCollapsed()` `SetDescription(s)` `SetMaxHeight(h)` `SetVisible(b)` `Show()` `Hide()` `Resize()` `Destroy()`
+`SetCollapsed(b)` `ToggleCollapsed()` `SetDescription(s)` `SetMaxHeight(h)` `SetVisible(b)` `SetSpan(Element, n)` `Show()` `Hide()` `Resize()` `Destroy()`
+
+全宽分组用 `Tab:AddFullGroupbox("标题", "图标")` 或 `Tab:AddGroupbox({ Side = "Full", Name = ..., MaxHeight = 320 })`；`Side` 可选 `"Left"` / `"Right"` / `"Full"`（`"Both"` 同义），全宽分组按创建顺序排列在内容区顶部、左右两列之上，内容过高时建议设置 `MaxHeight` 让其内部滚动。
+
+分组内元素的排列方向用 `Columns` 控制（`1` = 上下单列，默认；`>1` = 左右多列、排满一行自动换行往下），单个元素可用 `Groupbox:SetSpan(Element, n)` 跨列：
+
+```lua
+-- 单列纵向堆叠（默认）
+Tab:AddGroupbox({ Side = "Full", Name = "通用设置" })
+
+-- 两列流式排版：一张图横跨两列，下面两个控件各占一列
+local Box = Tab:AddGroupbox({ Side = "Full", Name = "截图", Columns = 2 })
+
+local Banner = Box:AddImage("Banner", { Image = "图片地址", Height = 160 })
+Box:SetSpan(Banner, 2)      -- 横跨两列
+
+Box:AddToggle("T1", { Text = "选项一" })   -- 默认占 1 列
+Box:AddToggle("T2", { Text = "选项二" })   -- 自动补到同一行
+```
+
+`Columns > 1` 时分组内部改为流式布局：每个元素保持自身高度（图片用 `Height`/`SetHeight`，控件用默认行高），按添加顺序从左往右填，一行放不下就换行；`SetSpan` 传入元素对象或其 `Holder` 实例，取值 1~`Columns`，传 1 即恢复默认。
 
 ### Notify
 
@@ -177,12 +198,3 @@ Library:Notify({
 -- 简写：Library:Notify("内容", 5)
 ```
 
-## 与上游的差异
-
-| 项 | 上游 | 本版本 |
-| --- | --- | --- |
-| 启动网络请求 | 每次加载都从 GitHub 拉 4 张图 | 无（base64 内嵌 / rbxassetid） |
-| 代码高亮 | 远端 `loadstring` 执行 GitHub 上的 Luau 模块 | 本地分词高亮，零网络零远程执行 |
-| 主题 | 仅一套暗色 + `IsLightTheme` | 6 套预设 + `ApplyScheme` 自定义 + 运行时切换 |
-| 文案 | 硬编码英文 | i18n（en / zh-cn），可扩展 |
-| 源码 | 单文件 2.1 万行 | 34 个模块 + 构建脚本 |
