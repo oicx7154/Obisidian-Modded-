@@ -1655,8 +1655,7 @@ local Templates = {
         Collapsed = false,
         DisableCollapsing = false,
         MaxHeight = nil,
-        Columns = 1,          -- 1 = 单列纵向堆叠；>1 = 多列，排满一行自动换行
-        CellHeight = 30,      -- Columns > 1 时每个单元格的高度
+        Columns = 1,          -- 1 = 单列纵向堆叠；>1 = 流式多列，排满一行自动换行（配合 SetSpan 跨列）
         PopOut = true,
         MaxPopOutHeight = nil,
         PopOutWidth = nil,
@@ -18393,20 +18392,11 @@ function Library:CreateWindow(WindowInfo)
                     Parent = GroupboxHolder,
                 })
 
-                --// Columns > 1 时用 UIGridLayout：元素先往右排，排满一行自动换行往下（左右 + 上下）
-                --// Columns = 1 时保持原来的单列纵向堆叠
+                --// Columns > 1：手动流式布局，元素先往右排、排满一行自动换行往下，支持 Span 跨列
+                --// Columns = 1：保持原来的单列纵向堆叠
                 local Columns = math.max(1, math.floor(tonumber(Info.Columns) or 1))
-                local CellHeight = tonumber(Info.CellHeight) or 30
 
-                if Columns > 1 then
-                    GroupboxList = New("UIGridLayout", {
-                        CellPadding = UDim.new(0, 8),
-                        CellSize = UDim2.new(1 / Columns, -(8 * (Columns - 1)) / Columns, 0, CellHeight),
-                        FillDirectionMaxCells = Columns,
-                        SortOrder = Enum.SortOrder.LayoutOrder,
-                        Parent = GroupboxContainer,
-                    })
-                else
+                if Columns <= 1 then
                     GroupboxList = New("UIListLayout", {
                         Padding = UDim.new(0, 8),
                         Parent = GroupboxContainer,
@@ -18434,8 +18424,8 @@ function Library:CreateWindow(WindowInfo)
                 Collapsed = false,
                 MaxHeight = Info.MaxHeight,
 
-                Columns = math.max(1, math.floor(tonumber(Info.Columns) or 1)),
-                CellHeight = tonumber(Info.CellHeight) or 30,
+                Columns = Columns,
+                Spans = {},
                 Layout = GroupboxList,
 
                 BoxHolder = BoxHolder,
@@ -18446,6 +18436,63 @@ function Library:CreateWindow(WindowInfo)
                 DependencyBoxes = {},
                 Elements = {}
             }
+
+            if Groupbox.Columns > 1 then
+                --// 流式布局：按元素自身高度，从左往右填，一行填满自动换行往下
+                Groupbox.FlowLayout = function(): number
+                    local Gap = 8
+                    local TotalColumns = Groupbox.Columns
+                    local ContentWidth = math.max(0, GroupboxContainer.AbsoluteSize.X / Library.DPIScale - 14)
+                    local CellWidth = (ContentWidth - Gap * (TotalColumns - 1)) / TotalColumns
+
+                    local CursorX, CursorY, RowHeight = 0, 0, 0
+                    local TotalHeight = 0
+
+                    for _, Child in GroupboxContainer:GetChildren() do
+                        if not Child:IsA("GuiObject") or not Child.Visible then
+                            continue
+                        end
+
+                        local Span = math.clamp(math.floor(tonumber(Groupbox.Spans[Child]) or 1), 1, TotalColumns)
+                        local Height = Child.Size.Y.Offset
+
+                        --// 自动高度元素（Label 等）用当前实际高度
+                        if Child.AutomaticSize.Y ~= Enum.AutomaticSize.None or Height <= 0 then
+                            Height = Child.AbsoluteSize.Y / Library.DPIScale
+                        end
+                        Height = math.max(Height, 8)
+
+                        --// 这一行剩余格子放不下就换行
+                        if CursorX > 0 and CursorX + Span > TotalColumns then
+                            CursorY += RowHeight + Gap
+                            CursorX = 0
+                            RowHeight = 0
+                        end
+
+                        Child.Size = UDim2.fromOffset(CellWidth * Span + Gap * (Span - 1), Height)
+                        Child.Position = UDim2.fromOffset(CursorX * (CellWidth + Gap), CursorY)
+
+                        CursorX += Span
+                        RowHeight = math.max(RowHeight, Height)
+
+                        if CursorX >= TotalColumns then
+                            CursorY += RowHeight + Gap
+                            CursorX = 0
+                            RowHeight = 0
+                        end
+
+                        TotalHeight = CursorY + RowHeight
+                    end
+
+                    return TotalHeight
+                end
+
+                table.insert(Groupbox.Connections, GroupboxContainer.ChildAdded:Connect(function(Child)
+                    if Child:IsA("GuiObject") then
+                        QueueResize(Groupbox)
+                    end
+                end))
+            end
 
             local ResizeTween
             local CollapseArrowTween
@@ -18467,7 +18514,8 @@ function Library:CreateWindow(WindowInfo)
                 Groupbox.LaidOut = true
 
                 local TopSize = (GroupboxTop.AbsoluteSize.Y / Library.DPIScale)
-                local ContentSize = (GroupboxList.AbsoluteContentSize.Y / Library.DPIScale) + 14
+                local ContentHeight = if Groupbox.FlowLayout then Groupbox.FlowLayout() elseif GroupboxList then GroupboxList.AbsoluteContentSize.Y else 0
+                local ContentSize = (ContentHeight / Library.DPIScale) + 14
                 local ContainerSize = ContentSize
                 if Groupbox.PoppedOut then
                     ContainerSize = math.min(ContainerSize, GetPopOutBodyMaxHeight(Groupbox, TopSize + 1))
@@ -18504,13 +18552,15 @@ function Library:CreateWindow(WindowInfo)
                 end
             end
 
-            table.insert(Groupbox.Connections, GroupboxList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-                if Groupbox.Visible == false or Groupbox.Destroyed then
-                    return
-                end
+            if GroupboxList then
+                table.insert(Groupbox.Connections, GroupboxList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+                    if Groupbox.Visible == false or Groupbox.Destroyed then
+                        return
+                    end
 
-                QueueResize(Groupbox)
-            end))
+                    QueueResize(Groupbox)
+                end))
+            end
 
             function Groupbox:SetDescription(Description: string | nil)
                 Groupbox.Description = Description
@@ -18565,6 +18615,22 @@ function Library:CreateWindow(WindowInfo)
 
                 Groupbox.MaxHeight = MaxHeight
                 QueueResize(Groupbox)
+            end
+
+            --// 设置某个元素在 Columns 流式布局里占几列；传 1 恢复默认
+            function Groupbox:SetSpan(Element, Span: number)
+                local Holder = if typeof(Element) == "Instance"
+                    then Element
+                    elseif typeof(Element) == "table" then Element.Holder
+                    else nil
+
+                assert(Holder, "SetSpan requires an element or a GuiObject")
+                assert(Holder.Parent == GroupboxContainer, "Element does not belong to this groupbox")
+
+                Groupbox.Spans[Holder] = math.clamp(math.floor(tonumber(Span) or 1), 1, math.max(1, Groupbox.Columns))
+                QueueResize(Groupbox)
+
+                return Element
             end
 
             Library:MakeBoxPopOut(Groupbox, {
