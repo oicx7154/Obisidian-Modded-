@@ -42,22 +42,15 @@ local CustomImageManagerAssets = {
     TransparencyTexture = {
         RobloxId = 139785960036434,
         Path = "Obsidian/assets/TransparencyTexture.png",
-        -- 内嵌数据：默认不落盘，需要本地文件时可由 base64 还原，全程不联网
         Base64 = [==[
 iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAAAAADmVT4XAAAAaklEQVR42u3ZsQkAIBADwFfcW5zcHyKFCJc+cJAy41aWE/ZnPQ4AAAAAAAAAAAAAAAAA
-
 AAAAAAAAAAAAAAAAAAAAAADASv//bQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIDfAQ2H7wOCC9BzUQAAAABJRU5ErkJggg==
         ]==],
-
         Id = nil,
     },
-
-
-
     SaturationMap = {
         RobloxId = 4155801252,
         Path = "Obsidian/assets/SaturationMap.png",
-        -- 内嵌数据：默认不落盘，需要本地文件时可由 base64 还原，全程不联网
         Base64 = [==[
 iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAQAAAD2e2DtAAAABGdBTUEAALGPC/xhBQAAAAJiS0dEAP+Hj8y/AAB/CElEQVR42u39266tXbIlBrXoY2Zm
 
@@ -954,12 +947,9 @@ ACIZUwIQyZgSgEjGlABEMqYEIJIxJQCRjP0/H+1HWhWMLWQAAAAASUVORK5CYII=
         Id = nil,
     },
 
-
-
     CheckIcon = {
         RobloxId = 97682394690683,
         Path = "Obsidian/assets/CheckIcon.png",
-        -- 内嵌数据：默认不落盘，需要本地文件时可由 base64 还原，全程不联网
         Base64 = [==[
 iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAAQAElEQVR4AeydCbAlVXnHH8aFFIggGjEKggFFkW1k0agFOFBQoOLCIgrFIKAJURbBChiX
 
@@ -1655,6 +1645,7 @@ local Templates = {
         Collapsed = false,
         DisableCollapsing = false,
         MaxHeight = nil,
+        Columns = 1,          -- 1 = 单列纵向堆叠；>1 = 流式多列，排满一行自动换行（配合 SetSpan 跨列）
         PopOut = true,
         MaxPopOutHeight = nil,
         PopOutWidth = nil,
@@ -17751,6 +17742,13 @@ function Library:CreateWindow(WindowInfo)
             end
 
             local Offset = WarningBoxHolder.Visible and WarningBox.Size.Y.Offset + 8 or 0
+
+            --// 顶部全宽区域（Side = "Full" 的分组框/段落）也要把左右两列往下推，否则两列会盖住它 \\--
+            if FullParagraphContainer then
+                local UIScale = Library.DPIScale > 0 and Library.DPIScale or 1
+                Offset += math.ceil(FullParagraphContainer.AbsoluteSize.Y / UIScale)
+            end
+
             local Width = TabContainer.AbsoluteSize.X / Library.DPIScale
             local LeftWidth = math.floor(Width / 2 - 3)
 
@@ -18215,20 +18213,34 @@ function Library:CreateWindow(WindowInfo)
 
             Info = Library:Validate(Info, Templates.Groupbox)
 
+            --// Side = "Full" 时分组框横跨左右两列，放进顶部的全宽容器里（与 Side = "Full" 的段落共用） \\--
+            local IsFullWidth = false
+
             if typeof(Info.Side) == "string" then
                 local lowerSide = string.lower(Info.Side)
-                if not SideIndex[lowerSide] then
+                if lowerSide == "full" or lowerSide == "both" then
+                    IsFullWidth = true
+                elseif not SideIndex[lowerSide] then
                     error(string.format("Invalid side: %s", Info.Side))
+                else
+                    Info.Side = SideIndex[lowerSide]
                 end
+            end
 
-                Info.Side = SideIndex[lowerSide]
+            local SideContainer = TabLeft
+            if IsFullWidth then
+                assert(Tab.FullParagraphContainer, "Side = 'Full' requires Tab.FullParagraphContainer")
+                SideContainer = Tab.FullParagraphContainer
+            elseif Info.Side == 2 then
+                SideContainer = TabRight
             end
 
             local BoxHolder = New("Frame", {
                 AutomaticSize = Enum.AutomaticSize.Y,
                 BackgroundTransparency = 1,
                 Size = UDim2.fromScale(1, 0),
-                Parent = (Info.Side == 1) and TabLeft or TabRight,
+                LayoutOrder = if IsFullWidth then (Info.LayoutOrder or 0) else nil,
+                Parent = SideContainer,
             })
             local BoxHolderList = New("UIListLayout", {
                 Padding = UDim.new(0, 6),
@@ -18251,6 +18263,9 @@ function Library:CreateWindow(WindowInfo)
 
             local GroupboxCollapseArrow
             local GroupboxLine
+
+            --// 列数要在 do 块外可见（Groupbox 表和流式布局都要用）
+            local Columns = math.max(1, math.floor(tonumber(Info.Columns) or 1))
 
             do
                 GroupboxHolder = New("Frame", {
@@ -18370,10 +18385,14 @@ function Library:CreateWindow(WindowInfo)
                     Parent = GroupboxHolder,
                 })
 
-                GroupboxList = New("UIListLayout", {
-                    Padding = UDim.new(0, 8),
-                    Parent = GroupboxContainer,
-                })
+                --// Columns > 1：手动流式布局，元素先往右排、排满一行自动换行往下，支持 Span 跨列
+                --// Columns = 1：保持原来的单列纵向堆叠
+                if Columns <= 1 then
+                    GroupboxList = New("UIListLayout", {
+                        Padding = UDim.new(0, 8),
+                        Parent = GroupboxContainer,
+                    })
+                end
                 New("UIPadding", {
                     PaddingBottom = UDim.new(0, 7),
                     PaddingLeft = UDim.new(0, 7),
@@ -18396,6 +18415,10 @@ function Library:CreateWindow(WindowInfo)
                 Collapsed = false,
                 MaxHeight = Info.MaxHeight,
 
+                Columns = Columns,
+                Spans = {},
+                Layout = GroupboxList,
+
                 BoxHolder = BoxHolder,
                 Holder = GroupboxHolder,
                 Container = GroupboxContainer,
@@ -18404,6 +18427,65 @@ function Library:CreateWindow(WindowInfo)
                 DependencyBoxes = {},
                 Elements = {}
             }
+
+            if Groupbox.Columns > 1 then
+                --// 流式布局：按元素自身高度，从左往右填，一行填满自动换行往下
+                Groupbox.FlowLayout = function(): number
+                    local Gap = 8
+                    local TotalColumns = Groupbox.Columns
+                    local ContentWidth = math.max(0, GroupboxContainer.AbsoluteSize.X / Library.DPIScale - 14)
+                    local CellWidth = (ContentWidth - Gap * (TotalColumns - 1)) / TotalColumns
+
+                    local CursorX, CursorY, RowHeight = 0, 0, 0
+                    local TotalHeight = 0
+
+                    for _, Child in GroupboxContainer:GetChildren() do
+                        if not Child:IsA("GuiObject") or not Child.Visible then
+                            continue
+                        end
+
+                        local Span = math.clamp(math.floor(tonumber(Groupbox.Spans[Child]) or 1), 1, TotalColumns)
+                        local Height = Child.Size.Y.Offset
+
+                        --// 自动高度元素（Label 等）用当前实际高度
+                        local AutoSize = Child.AutomaticSize
+                        local AutoHeight = AutoSize == Enum.AutomaticSize.Y or AutoSize == Enum.AutomaticSize.XY
+                        if AutoHeight or Height <= 0 then
+                            Height = Child.AbsoluteSize.Y / Library.DPIScale
+                        end
+                        Height = math.max(Height, 8)
+
+                        --// 这一行剩余格子放不下就换行
+                        if CursorX > 0 and CursorX + Span > TotalColumns then
+                            CursorY += RowHeight + Gap
+                            CursorX = 0
+                            RowHeight = 0
+                        end
+
+                        Child.Size = UDim2.fromOffset(CellWidth * Span + Gap * (Span - 1), Height)
+                        Child.Position = UDim2.fromOffset(CursorX * (CellWidth + Gap), CursorY)
+
+                        CursorX += Span
+                        RowHeight = math.max(RowHeight, Height)
+
+                        if CursorX >= TotalColumns then
+                            CursorY += RowHeight + Gap
+                            CursorX = 0
+                            RowHeight = 0
+                        end
+
+                        TotalHeight = CursorY + RowHeight
+                    end
+
+                    return TotalHeight
+                end
+
+                table.insert(Groupbox.Connections, GroupboxContainer.ChildAdded:Connect(function(Child)
+                    if Child:IsA("GuiObject") then
+                        QueueResize(Groupbox)
+                    end
+                end))
+            end
 
             local ResizeTween
             local CollapseArrowTween
@@ -18425,7 +18507,8 @@ function Library:CreateWindow(WindowInfo)
                 Groupbox.LaidOut = true
 
                 local TopSize = (GroupboxTop.AbsoluteSize.Y / Library.DPIScale)
-                local ContentSize = (GroupboxList.AbsoluteContentSize.Y / Library.DPIScale) + 14
+                local ContentHeight = if Groupbox.FlowLayout then Groupbox.FlowLayout() elseif GroupboxList then GroupboxList.AbsoluteContentSize.Y else 0
+                local ContentSize = (ContentHeight / Library.DPIScale) + 14
                 local ContainerSize = ContentSize
                 if Groupbox.PoppedOut then
                     ContainerSize = math.min(ContainerSize, GetPopOutBodyMaxHeight(Groupbox, TopSize + 1))
@@ -18462,13 +18545,15 @@ function Library:CreateWindow(WindowInfo)
                 end
             end
 
-            table.insert(Groupbox.Connections, GroupboxList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-                if Groupbox.Visible == false or Groupbox.Destroyed then
-                    return
-                end
+            if GroupboxList then
+                table.insert(Groupbox.Connections, GroupboxList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+                    if Groupbox.Visible == false or Groupbox.Destroyed then
+                        return
+                    end
 
-                QueueResize(Groupbox)
-            end))
+                    QueueResize(Groupbox)
+                end))
+            end
 
             function Groupbox:SetDescription(Description: string | nil)
                 Groupbox.Description = Description
@@ -18523,6 +18608,22 @@ function Library:CreateWindow(WindowInfo)
 
                 Groupbox.MaxHeight = MaxHeight
                 QueueResize(Groupbox)
+            end
+
+            --// 设置某个元素在 Columns 流式布局里占几列；传 1 恢复默认
+            function Groupbox:SetSpan(Element, Span: number)
+                local Holder = if typeof(Element) == "Instance"
+                    then Element
+                    elseif typeof(Element) == "table" then Element.Holder
+                    else nil
+
+                assert(Holder, "SetSpan requires an element or a GuiObject")
+                assert(Holder.Parent == GroupboxContainer, "Element does not belong to this groupbox")
+
+                Groupbox.Spans[Holder] = math.clamp(math.floor(tonumber(Span) or 1), 1, math.max(1, Groupbox.Columns))
+                QueueResize(Groupbox)
+
+                return Element
             end
 
             Library:MakeBoxPopOut(Groupbox, {
@@ -20059,6 +20160,11 @@ function Library:CreateWindow(WindowInfo)
         --// Deprecated - Use Tab:AddGroupbox instead.
         function Tab:AddRightGroupbox(Name, IconName, Visible, Collapsed, DisableCollapsing)
             return Tab:AddGroupbox({ Side = 2, Name = Name, IconName = IconName, Visible = Visible, Collapsed = Collapsed, DisableCollapsing = DisableCollapsing })
+        end
+
+        --// 左右两列都占满的分组框，内部元素纵向自动堆叠
+        function Tab:AddFullGroupbox(Name, IconName, Visible, Collapsed, DisableCollapsing)
+            return Tab:AddGroupbox({ Side = "Full", Name = Name, IconName = IconName, Visible = Visible, Collapsed = Collapsed, DisableCollapsing = DisableCollapsing })
         end
         local function ResizeSidebarList(Animate: boolean?)
             if not SidebarList then
