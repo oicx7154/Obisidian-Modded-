@@ -46,13 +46,6 @@ warn("[快速跳转] JSON 解析失败：",k)
 return
 end
 
-local function NewFullGroup(l)
-if typeof(b.ft.AddFullGroupbox)=="function"then
-return b.ft:AddFullGroupbox(l)
-end
-return b.ft:AddGroupbox{Side="Full",Name=l}
-end
-
 local function DirectTeleport(l)
 while true do
 local m=pcall(function()
@@ -65,55 +58,61 @@ task.wait(2)
 end
 end
 
-local l=0
+local l=b.ft:AddGroupbox{
+Side="Full",
+Name="快速跳转",
+Columns=2,
+}
 
-for m,n in ipairs(k)do
-if type(n)~="table"then
-warn("[快速跳转] 第 "..m.." 项不是对象")
+local m=0
+
+for n,o in ipairs(k)do
+if type(o)~="table"then
+warn("[快速跳转] 第 "..n.." 项不是对象")
 continue
 end
 
-local o=n.Name
-local p=tonumber(n.PlaceId)
-local q=tonumber(n.GameId)
+local p=o.Name
+local q=tonumber(o.PlaceId)
+local r=tonumber(o.GameId)
 
-if type(o)~="string"or o==""then
-warn("[快速跳转] 第 "..m.." 项缺少 Name")
-continue
-end
-
-if not p or p<=0 or p%1~=0 then
-warn("[快速跳转] "..o.." 的 PlaceId 无效")
+if type(p)~="string"or p==""then
+warn("[快速跳转] 第 "..n.." 项缺少 Name")
 continue
 end
 
 if not q or q<=0 or q%1~=0 then
-warn("[快速跳转] "..o.." 的 GameId 无效")
+warn("[快速跳转] "..p.." 的 PlaceId 无效")
 continue
 end
 
-l+=1
+if not r or r<=0 or r%1~=0 then
+warn("[快速跳转] "..p.." 的 GameId 无效")
+continue
+end
 
-local r=NewFullGroup(o)
+m+=1
 
-local s,t=pcall(function()
-r:AddImage("游戏图标"..m,{
+local s=l:AddCard()
+
+local t,u=pcall(function()
+s:AddImage("游戏图标"..n,{
 GameIcon=true,
-GameId=q,
+GameId=r,
 Height=180,
 ScaleType=Enum.ScaleType.Fit,
 BackgroundTransparency=1,
 })
 end)
 
-if not s then
-warn("[快速跳转] "..o.." 的图片创建失败：",t)
+if not t then
+warn("[快速跳转] "..p.." 的图片创建失败：",u)
 end
 
-r:AddButton("快速跳转"..m,{
+s:AddButton("快速跳转"..n,{
 Text="快速跳转",
 Func=function()
-DirectTeleport(p)
+DirectTeleport(q)
 end,
 })
 end
